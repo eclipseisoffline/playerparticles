@@ -126,6 +126,13 @@ public enum PlayerParticles {
             .withInterval(3)
             .build()),
     GEYSER_PLUME(new SimplePlayerParticle(new GeyserParticleOptions(ParticleTypes.GEYSER_PLUME, 1), ParticleSlot.ABOVE)),
+    RED_POPLAR(new SimplePlayerParticle(ParticleTypes.RED_POPLAR_LEAVES, ParticleSlot.BELOW)),
+    ORANGE_POPLAR(new SimplePlayerParticle(ParticleTypes.ORANGE_POPLAR_LEAVES, ParticleSlot.BELOW)),
+    YELLOW_POPLAR(new SimplePlayerParticle(ParticleTypes.YELLOW_POPLAR_LEAVES, ParticleSlot.BELOW)),
+    FREEZING(new SimplePlayerParticle.Builder(ParticleTypes.FREEZING)
+            .withSlot(ParticleSlot.BELOW)
+            .withSlot(ParticleSlot.AROUND,2,0.5)
+            .build()),
     PALE_OAK_LEAVES(new PaleOakLeavesParticle()),
     TINTED_LEAVES(new TintedLeavesParticle()),
     SONIC_BOOM(new SonicBoomParticle()),

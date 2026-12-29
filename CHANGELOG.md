@@ -1,2 +1,2 @@
-- Update to 26.2.
-- Added `pause_mob_growth`, `reset_mob_growth`, `sulfur_cube_goo`, `noxious_gas`, `geyser_poof`, and, `geyser_plume` player particles.
+- Update to 26.4.
+- Added `freezing`, `red_poplar`, `orange_poplar`, and `yellow_poplar` player particles.

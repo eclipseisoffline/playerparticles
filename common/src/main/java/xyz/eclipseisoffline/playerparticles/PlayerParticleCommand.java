@@ -8,15 +8,19 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.TimeArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.util.Unit;
@@ -30,7 +34,7 @@ public class PlayerParticleCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands
                 .literal(PlayerParticlesMod.MOD_ID)
-                .requires(source -> source.isPlayer() && CommonPermissions.check(source, PlayerParticlePermissions.ROOT_NODE, PermissionLevel.GAMEMASTERS));
+                .requires(CommonPermissions.require(PlayerParticlePermissions.ROOT_NODE, PermissionLevel.GAMEMASTERS));
 
         for (ParticleSlot particleSlot : ParticleSlot.values()) {
             registerParticleSlotCommand(particleSlot, command);
@@ -87,7 +91,6 @@ public class PlayerParticleCommand {
                 .then(Commands.literal("interval")
                         .then(Commands.argument("ticks", TimeArgument.time(1))
                                 .executes(context -> {
-
                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                     PlayerParticleManager particleManager = PlayerParticleManager.getInstance(context.getSource().getServer());
                                     int interval = IntegerArgumentType.getInteger(context, "ticks");
@@ -106,10 +109,11 @@ public class PlayerParticleCommand {
         base.then(
                 Commands.literal(slot.getSerializedName())
                         .requires(CommonPermissions.require(slot.getPermissionNode(), PermissionLevel.GAMEMASTERS))
-                        .then(Commands.argument("particle", StringArgumentType.word())
-                                .suggests(new PlayerParticleSuggestionProvider(slot))
-                                .then(Commands.argument("data", StringArgumentType.greedyString())
-                                        .suggests(new PlayerParticleDataSuggestionProvider())
+                        .then(Commands.argument("particle", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(ParticleRegistry.getInstance()
+                                        .getRegisteredParticles(slot).toArray(String[]::new)))
+                                .then(Commands.argument("data", StringArgument.greedyString())
+                                        .suggests(SuggestionProviders.serverOnly(new PlayerParticleDataSuggestionProvider()))
                                         .executes(new PlayerParticleApplyCommand(slot))
                                 )
                                 .executes(new PlayerParticleApplyCommand(slot))
@@ -120,18 +124,10 @@ public class PlayerParticleCommand {
         );
     }
 
-    private static class PlayerParticleApplyCommand implements Command<CommandSourceStack> {
-        private final ParticleSlot slot;
-        private final boolean reset;
+    private record PlayerParticleApplyCommand(ParticleSlot slot, boolean reset) implements Command<CommandSourceStack> {
 
         private PlayerParticleApplyCommand(ParticleSlot slot) {
-            this.slot = slot;
-            reset = false;
-        }
-
-        private PlayerParticleApplyCommand(ParticleSlot slot, boolean reset) {
-            this.slot = slot;
-            this.reset = reset;
+            this(slot, false);
         }
 
         @Override
@@ -175,7 +171,7 @@ public class PlayerParticleCommand {
             particleManager.setPlayerParticle(player, slot, particle, data);
         }
 
-        private static @Nullable PlayerParticle<?> getParticle(CommandContext<CommandSourceStack> context) {
+        private static @Nullable PlayerParticle<?> getParticle(CommandContext<?> context) {
             String particleId = StringArgumentType.getString(context, "particle");
             return ParticleRegistry.getInstance().fromId(particleId);
         }
@@ -189,29 +185,18 @@ public class PlayerParticleCommand {
         }
     }
 
-    private record PlayerParticleSuggestionProvider(ParticleSlot slot) implements SuggestionProvider<CommandSourceStack> {
+    private static class PlayerParticleDataSuggestionProvider implements ServerOnlyCustomSuggestion {
 
         @Override
-        public CompletableFuture<Suggestions> getSuggestions(
-                CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-            return SharedSuggestionProvider.suggest(ParticleRegistry.getInstance()
-                    .getRegisteredParticles(slot), builder);
-        }
-    }
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException {
 
-    private static class PlayerParticleDataSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
-
-        @Override
-        public CompletableFuture<Suggestions> getSuggestions(
-                CommandContext<CommandSourceStack> context, SuggestionsBuilder builder)
-                throws CommandSyntaxException {
             PlayerParticle<?> particle = PlayerParticleApplyCommand.getParticle(context);
 
             if (particle == null) {
                 return builder.buildFuture();
             }
 
-            return particle.particleDataType().getSuggestions(context, builder);
+            return particle.particleDataType().generate(server, context, builder);
         }
     }
 }

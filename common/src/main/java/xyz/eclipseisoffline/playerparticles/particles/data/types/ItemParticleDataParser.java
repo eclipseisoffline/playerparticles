@@ -12,6 +12,8 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.commands.arguments.item.ItemParser;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStackTemplate;
 import xyz.eclipseisoffline.playerparticles.particles.data.ParticleDataParser;
 
@@ -20,10 +22,9 @@ public class ItemParticleDataParser implements ParticleDataParser<ItemStackTempl
     public static final MapCodec<ItemStackTemplate> CODEC = ItemStackTemplate.CODEC.fieldOf("item");
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context,
-                                                         SuggestionsBuilder builder) {
-        ItemParser itemParser = new ItemParser(context.getSource().getServer().registryAccess());
-        return itemParser.fillSuggestions(builder);
+    public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+        ItemParser itemParser = new ItemParser(server.registryAccess());
+        return itemParser.fillSuggestions(context, builder);
     }
 
     @Override
