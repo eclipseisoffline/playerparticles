@@ -12,7 +12,7 @@
 Player Particles is a simple and easy mod to display particles around yourself in Minecraft. It supports various particles
 and command permissions.
 
-![Preview GIF](./preview.gif)
+![Preview GIF](https://github.com/eclipseisoffline/playerparticles/blob/main/preview.gif?raw=true)
 
 ## License
 
