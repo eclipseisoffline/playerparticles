@@ -1,2 +1,1 @@
-- Update to 26.4 (@Sheltor8).
-- Added `freezing`, `red_poplar`, `orange_poplar`, and `yellow_poplar` player particles (@Sheltor8).
+- Fix: "invalid argument" error when running commands and using permissions.
